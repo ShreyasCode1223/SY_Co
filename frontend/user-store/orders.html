@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Track Orders — SY Company</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">SY</span>
+        <span>SY Company Store</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html">Catalog</a>
+        <a href="cart.html">Cart <span class="cart-badge">0</span></a>
+        <a href="orders.html" class="active">Track Orders</a>
+        <a href="http://localhost:3001" target="_blank">Warehouse Portal ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1 style="margin-top:0;">Live Order Tracking</h1>
+    <p style="color:#6b7280;margin-top:-6px;">Auto-refreshes every 5 seconds so you can watch Warehouse status transitions and async invoice generation live.</p>
+
+    <form id="lookupForm" class="panel" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+      <input id="orderIdInput" class="input mono" style="flex:1;min-width:220px;" placeholder="Lookup by Order UUID..." />
+      <input id="emailInput" class="input" style="flex:1;min-width:200px;" placeholder="Or filter by customer email..." />
+      <button type="submit" class="btn btn-dark">Search</button>
+      <button type="button" id="clearFilterBtn" class="btn btn-ghost">Show All Recent</button>
+    </form>
+
+    <section id="ordersList">
+      <div class="panel empty-state">Loading orders...</div>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/orders.js"></script>
+</body>
+</html>

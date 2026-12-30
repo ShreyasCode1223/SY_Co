@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cart &amp; Checkout — SY Company</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">SY</span>
+        <span>SY Company Store</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html">Catalog</a>
+        <a href="cart.html" class="active">Cart <span class="cart-badge">0</span></a>
+        <a href="orders.html">Track Orders</a>
+        <a href="http://localhost:3001" target="_blank">Warehouse Portal ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1 style="margin-top:0;">Cart &amp; Synchronous Checkout</h1>
+    <div id="checkoutFeedback"></div>
+
+    <div class="two-col">
+      <section class="panel">
+        <h2 style="margin-top:0;font-size:1.1rem;">Your Items</h2>
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Unit</th>
+              <th>Qty</th>
+              <th>Subtotal</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="cartItemsBody"></tbody>
+        </table>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:1.15rem;">
+          <strong>Order Total</strong>
+          <strong id="cartTotal">$0.00</strong>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2 style="margin-top:0;font-size:1.1rem;">Shipping &amp; Payment</h2>
+        <form id="checkoutForm">
+          <div class="form-group">
+            <label for="customerName">Full Name</label>
+            <input id="customerName" class="input" required value="Aarav Sharma" />
+          </div>
+          <div class="form-group">
+            <label for="customerEmail">Email Address</label>
+            <input id="customerEmail" class="input" type="email" required value="aarav@example.com" />
+          </div>
+          <div class="form-group">
+            <label for="shippingAddress">Shipping Address</label>
+            <textarea id="shippingAddress" class="input" rows="2" required>42 MG Road, Bengaluru 560001</textarea>
+          </div>
+          <div class="form-group">
+            <label for="paymentMode">Mock Payment Gateway Mode</label>
+            <select id="paymentMode">
+              <option value="auto">Server Default (85% Success Rate)</option>
+              <option value="success">Force Payment Success (201)</option>
+              <option value="fail">Force Payment Failure (402 + Restore Stock)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="idempotencyKey">Idempotency-Key Header</label>
+            <div style="display:flex;gap:8px;">
+              <input id="idempotencyKey" class="input mono" style="flex:1;" required />
+              <button type="button" id="regenKeyBtn" class="btn btn-ghost">New</button>
+            </div>
+          </div>
+          <button id="checkoutBtn" type="submit" class="btn btn-primary" style="width:100%;padding:12px;font-size:1rem;">
+            Place Order &amp; Pay
+          </button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/cart.js"></script>
+</body>
+</html>

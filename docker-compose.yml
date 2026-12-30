@@ -1,0 +1,201 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sy-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sy_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sy_password}
+      POSTGRES_DB: ${POSTGRES_DB:-sy_company}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sy_user} -d ${POSTGRES_DB:-sy_company}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: sy-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  catalog-service:
+    build: .
+    container_name: sy-catalog-service
+    command: uvicorn services.catalog_service.main:app --host 0.0.0.0 --port 8001 --reload
+    ports:
+      - "8001:8001"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-sy_user}:${POSTGRES_PASSWORD:-sy_password}@postgres:5432/${POSTGRES_DB:-sy_company}
+      REDIS_URL: redis://redis:6379/0
+      SERVICE_NAME: catalog-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./shared:/app/shared:ro
+      - ./services:/app/services:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  order-service:
+    build: .
+    container_name: sy-order-service
+    command: uvicorn services.order_service.main:app --host 0.0.0.0 --port 8002 --reload
+    ports:
+      - "8002:8002"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-sy_user}:${POSTGRES_PASSWORD:-sy_password}@postgres:5432/${POSTGRES_DB:-sy_company}
+      REDIS_URL: redis://redis:6379/0
+      SERVICE_NAME: order-service
+      PAYMENT_SUCCESS_RATE: ${PAYMENT_SUCCESS_RATE:-0.85}
+      PAYMENT_DELAY_MS: ${PAYMENT_DELAY_MS:-400}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./shared:/app/shared:ro
+      - ./services:/app/services:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  warehouse-service:
+    build: .
+    container_name: sy-warehouse-service
+    command: uvicorn services.warehouse_service.main:app --host 0.0.0.0 --port 8003 --reload
+    ports:
+      - "8003:8003"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-sy_user}:${POSTGRES_PASSWORD:-sy_password}@postgres:5432/${POSTGRES_DB:-sy_company}
+      REDIS_URL: redis://redis:6379/0
+      SERVICE_NAME: warehouse-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./shared:/app/shared:ro
+      - ./services:/app/services:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8003/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  outbox-publisher:
+    build: .
+    container_name: sy-outbox-publisher
+    command: python -m services.outbox_publisher.worker
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-sy_user}:${POSTGRES_PASSWORD:-sy_password}@postgres:5432/${POSTGRES_DB:-sy_company}
+      REDIS_URL: redis://redis:6379/0
+      SERVICE_NAME: outbox-publisher
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./shared:/app/shared:ro
+      - ./services:/app/services:ro
+
+  fulfillment-worker:
+    build: .
+    container_name: sy-fulfillment-worker
+    command: python -m services.fulfillment_worker.worker
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-sy_user}:${POSTGRES_PASSWORD:-sy_password}@postgres:5432/${POSTGRES_DB:-sy_company}
+      REDIS_URL: redis://redis:6379/0
+      SERVICE_NAME: fulfillment-worker
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./shared:/app/shared:ro
+      - ./services:/app/services:ro
+
+  notification-worker:
+    build: .
+    container_name: sy-notification-worker
+    command: python -m services.notification_worker.worker
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-sy_user}:${POSTGRES_PASSWORD:-sy_password}@postgres:5432/${POSTGRES_DB:-sy_company}
+      REDIS_URL: redis://redis:6379/0
+      SERVICE_NAME: notification-worker
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./shared:/app/shared:ro
+      - ./services:/app/services:ro
+
+  user-store:
+    image: nginx:1.27-alpine
+    container_name: sy-user-store
+    ports:
+      - "3000:80"
+    volumes:
+      - ./frontend/user-store:/usr/share/nginx/html:ro
+    depends_on:
+      - catalog-service
+      - order-service
+
+  warehouse-portal:
+    image: nginx:1.27-alpine
+    container_name: sy-warehouse-portal
+    ports:
+      - "3001:80"
+    volumes:
+      - ./frontend/warehouse-portal:/usr/share/nginx/html:ro
+    depends_on:
+      - warehouse-service
+      - catalog-service
+
+volumes:
+  postgres_data:
+  redis_data:

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fulfillment Queue — SY Company Warehouse</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">OPS</span>
+        <span>SY Company Warehouse</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html">Pipeline Dashboard</a>
+        <a href="orders.html" class="active">Fulfillment Queue</a>
+        <a href="inventory.html">Inventory &amp; Restock</a>
+        <a href="http://localhost:3000" target="_blank">Customer Store ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Warehouse Fulfillment Queue</h1>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <select id="statusFilter">
+          <option value="ACTIVE">Active (PAID / PACKED / SHIPPED)</option>
+          <option value="PAID">PAID (Ready to Pack)</option>
+          <option value="PACKED">PACKED (Ready to Ship)</option>
+          <option value="SHIPPED">SHIPPED (In Transit)</option>
+          <option value="DELIVERED">DELIVERED</option>
+          <option value="CANCELLED">CANCELLED</option>
+          <option value="ALL">All Orders</option>
+        </select>
+        <button id="refreshBtn" class="btn btn-primary">Refresh</button>
+      </div>
+    </div>
+
+    <div id="ordersAlert"></div>
+
+    <section class="panel">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Order</th>
+            <th>Customer</th>
+            <th>Items &amp; Total</th>
+            <th>Order Status</th>
+            <th>Warehouse / Invoice</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="ordersBody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/orders.js"></script>
+</body>
+</html>

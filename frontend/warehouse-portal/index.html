@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SY Company — Warehouse Operations Portal</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">OPS</span>
+        <span>SY Company Warehouse</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html" class="active">Pipeline Dashboard</a>
+        <a href="orders.html">Fulfillment Queue</a>
+        <a href="inventory.html">Inventory &amp; Restock</a>
+        <a href="http://localhost:3000" target="_blank">Customer Store ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Pipeline &amp; Operations Health</h1>
+        <span id="lastUpdated" style="color:#64748b;font-size:0.86rem;">Auto-refreshing every 4s...</span>
+      </div>
+      <button id="refreshBtn" class="btn btn-primary">Refresh Now</button>
+    </div>
+
+    <div id="statusBanner"></div>
+
+    <section class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Active Orders</div><div id="kpiActiveOrders" class="kpi-value">0</div><div class="kpi-sub">PAID / PACKED / SHIPPED</div></div>
+      <div class="kpi"><div class="kpi-label">Low-Stock SKUs</div><div id="kpiLowStock" class="kpi-value">0</div><div class="kpi-sub">At or below threshold</div></div>
+      <div class="kpi"><div class="kpi-label">Outbox Pending</div><div id="kpiOutboxPending" class="kpi-value">0</div><div class="kpi-sub">Unpublished rows</div></div>
+      <div class="kpi"><div class="kpi-label">Stream Length</div><div id="kpiStreamLen" class="kpi-value">0</div><div class="kpi-sub"><span class="mono">events:orders</span></div></div>
+      <div class="kpi"><div class="kpi-label">DLQ Count</div><div id="kpiDlq" class="kpi-value">0</div><div class="kpi-sub"><span class="mono">dlq:orders</span></div></div>
+      <div class="kpi"><div class="kpi-label">Invoices</div><div id="kpiInvoices" class="kpi-value">0</div><div class="kpi-sub">Generated async</div></div>
+      <div class="kpi"><div class="kpi-label">Notifications</div><div id="kpiNotifs" class="kpi-value">0</div><div class="kpi-sub">Email + SMS logs</div></div>
+      <div class="kpi"><div class="kpi-label">Consumer Lag</div><div id="kpiLag" class="kpi-value" style="font-size:1.3rem;">0</div><div class="kpi-sub">Fulfillment / Notif</div></div>
+    </section>
+
+    <div class="two-col">
+      <section class="panel">
+        <h2>Recent Outbox Events (<span class="mono">outbox_events</span>)</h2>
+        <table class="table">
+          <thead><tr><th>Event</th><th>Order</th><th>State</th><th>Time</th></tr></thead>
+          <tbody id="outboxTableBody"></tbody>
+        </table>
+      </section>
+
+      <section class="panel">
+        <h2>Recent Customer Notifications (<span class="mono">notifications_log</span>)</h2>
+        <table class="table">
+          <thead><tr><th>Channel</th><th>Event</th><th>Message</th></tr></thead>
+          <tbody id="notifTableBody"></tbody>
+        </table>
+      </section>
+    </div>
+
+    <section class="panel">
+      <h2>Dead-Letter Queue (<span class="mono">dlq:orders</span>)</h2>
+      <div id="dlqContainer">Checking...</div>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inventory &amp; Restock — SY Company Warehouse</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">OPS</span>
+        <span>SY Company Warehouse</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html">Pipeline Dashboard</a>
+        <a href="orders.html">Fulfillment Queue</a>
+        <a href="inventory.html" class="active">Inventory &amp; Restock</a>
+        <a href="http://localhost:3000" target="_blank">Customer Store ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Live Inventory &amp; Low-Stock Alerts</h1>
+      <div style="display:flex;gap:12px;align-items:center;">
+        <label style="font-size:0.9rem;display:flex;gap:6px;align-items:center;cursor:pointer;">
+          <input id="lowStockToggle" type="checkbox" /> Low stock only
+        </label>
+        <button id="refreshBtn" class="btn btn-primary">Refresh</button>
+      </div>
+    </div>
+
+    <div id="inventoryAlert"></div>
+
+    <section class="panel">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>SKU</th>
+            <th>Product</th>
+            <th>Unit Price</th>
+            <th>Stock Level</th>
+            <th>Status</th>
+            <th>Quick Restock</th>
+          </tr>
+        </thead>
+        <tbody id="inventoryBody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/inventory.js"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SY Company — Customer Storefront</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">SY</span>
+        <span>SY Company Store</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html" class="active">Catalog</a>
+        <a href="cart.html">Cart <span class="cart-badge">0</span></a>
+        <a href="orders.html">Track Orders</a>
+        <a href="http://localhost:3001" target="_blank">Warehouse Portal ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <h1>SY Company Essentials</h1>
+        <p>Browse our live catalog backed by PostgreSQL &amp; Redis caching. Checkout uses row-level locking, idempotency keys, and the transactional outbox pattern.</p>
+      </div>
+      <div>
+        <span id="cacheBadge" class="pill pill-miss">Redis Cache: ...</span>
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <input id="searchInput" class="input search-input" type="search" placeholder="Search products or SKU (e.g. SY-ELC-001)..." />
+      <select id="categoryFilter">
+        <option value="all">All Categories</option>
+        <option value="Electronics">Electronics</option>
+        <option value="Accessories">Accessories</option>
+        <option value="Home Office">Home Office</option>
+      </select>
+      <button id="refreshBtn" class="btn btn-dark">Refresh</button>
+    </div>
+
+    <section id="productGrid" class="grid">
+      <div class="empty-state">Loading products...</div>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/store.js"></script>
+</body>
+</html>
