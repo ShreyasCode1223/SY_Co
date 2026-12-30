@@ -13,8 +13,9 @@ async def invalidate_catalog_cache(client: redis.Redis, sku: str | None = None) 
     if sku:
         deleted += await client.delete(f"catalog:product:{sku}")
     keys_to_delete: list[str] = []
-    async for key in client.scan_iter(match="catalog:products:*"):
-        keys_to_delete.append(key)
+    for pattern in ("catalog:list:*", "catalog:products:*"):
+        async for key in client.scan_iter(match=pattern):
+            keys_to_delete.append(key)
     if keys_to_delete:
         deleted += await client.delete(*keys_to_delete)
     return deleted

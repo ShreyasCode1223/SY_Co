@@ -56,9 +56,19 @@ class ProductOut(BaseModel):
         return self.stock_quantity <= self.low_stock_threshold
 
 
+class ProductSort(str, Enum):
+    NEWEST = "newest"
+    PRICE_ASC = "price_asc"
+    PRICE_DESC = "price_desc"
+    RELEVANCE = "relevance"
+
+
 class ProductListResponse(BaseModel):
     items: list[ProductOut]
     total: int
+    page: int = 1
+    page_size: int = 12
+    total_pages: int = 1
     cache_hit: bool = False
 
 

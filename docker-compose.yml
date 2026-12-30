@@ -73,6 +73,9 @@ services:
       SERVICE_NAME: order-service
       PAYMENT_SUCCESS_RATE: ${PAYMENT_SUCCESS_RATE:-0.85}
       PAYMENT_DELAY_MS: ${PAYMENT_DELAY_MS:-400}
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      ORDER_RATE_LIMIT_MAX: ${ORDER_RATE_LIMIT_MAX:-5}
+      ORDER_RATE_LIMIT_WINDOW_SEC: ${ORDER_RATE_LIMIT_WINDOW_SEC:-10}
     depends_on:
       postgres:
         condition: service_healthy

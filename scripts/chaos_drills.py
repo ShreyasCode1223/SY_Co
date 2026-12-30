@@ -250,18 +250,26 @@ def drill_3_outbox_recovery(client: httpx.Client) -> DrillResult:
 
 
 def find_dlq_ids_for_marker(marker: str) -> list[str]:
-    raw = redis_cmd("--raw", "XRANGE", DLQ_STREAM, "-", "+")
+    raw = redis_cmd("XRANGE", DLQ_STREAM, "-", "+")
     if not raw:
         return []
-    lines = raw.splitlines()
+    lines = [line.strip() for line in raw.splitlines()]
     ids: list[str] = []
     current_id: str | None = None
-    # redis-cli --raw outputs stream entry IDs matching "<ms>-<seq>" followed by alternating field/value lines
+    prev_line = ""
     for line in lines:
-        if "-" in line and len(line.split("-")) == 2 and all(p.isdigit() for p in line.split("-")):
+        parts = line.split("-")
+        # Skip field values like original_msg_id which also match "<ms>-<seq>"
+        if (
+            prev_line != "original_msg_id"
+            and len(parts) == 2
+            and len(parts[0]) >= 10
+            and all(p.isdigit() for p in parts)
+        ):
             current_id = line
         elif marker in line and current_id and current_id not in ids:
             ids.append(current_id)
+        prev_line = line
     return ids
 
 

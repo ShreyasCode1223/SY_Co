@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse
 from shared.config import get_settings
 from shared.db import create_db_pool
 from shared.logging_utils import configure_logging, get_trace_id, new_trace_id, set_trace_id
+from shared.rate_limiter import SlidingWindowRateLimiter
 from shared.redis_client import create_redis_client, invalidate_catalog_cache
 from shared.schemas import (
     CreateOrderRequest,
@@ -36,12 +37,23 @@ logger = configure_logging("order-service", settings.log_level)
 async def lifespan(app: FastAPI):
     app.state.db = await create_db_pool(settings.database_url, min_size=4, max_size=25)
     app.state.redis = create_redis_client(settings.redis_url)
+    app.state.rate_limiter = SlidingWindowRateLimiter(
+        redis_client=app.state.redis,
+        logger=logger,
+        key_prefix="ratelimit:orders",
+        max_requests=settings.order_rate_limit_max,
+        window_seconds=settings.order_rate_limit_window_sec,
+        enabled=settings.rate_limit_enabled,
+    )
     logger.info(
         "Order Service started",
         extra={
             "extra_data": {
                 "payment_success_rate": settings.payment_success_rate,
                 "payment_delay_ms": settings.payment_delay_ms,
+                "rate_limit_enabled": settings.rate_limit_enabled,
+                "order_rate_limit_max": settings.order_rate_limit_max,
+                "order_rate_limit_window_sec": settings.order_rate_limit_window_sec,
             }
         },
     )
@@ -61,7 +73,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["X-Trace-ID", "X-Idempotent-Replay"],
+    expose_headers=["X-Trace-ID", "X-Idempotent-Replay", "X-RateLimit-Limit", "X-RateLimit-Remaining", "Retry-After"],
 )
 
 
@@ -179,8 +191,21 @@ async def health():
     )
 
 
+def _extract_rate_limit_identifier(request: Request, payload: CreateOrderRequest) -> str:
+    """Prefer customer_email from the validated payload; fall back to client IP."""
+    if payload.customer_email:
+        return str(payload.customer_email).strip().lower()
+    forwarded_for = request.headers.get("X-Forwarded-For")
+    if forwarded_for:
+        return forwarded_for.split(",")[0].strip()
+    if request.client and request.client.host:
+        return request.client.host
+    return "unknown"
+
+
 @app.post("/orders", response_model=OrderResponse)
 async def create_order(
+    request: Request,
     payload: CreateOrderRequest,
     idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
 ):
@@ -193,6 +218,32 @@ async def create_order(
     idem_key = idempotency_key.strip()
     req_hash = _hash_request(payload)
     trace_id = get_trace_id()
+
+    # Enforce Redis sliding-window rate limit BEFORE opening any PostgreSQL connection,
+    # transaction, or SELECT ... FOR UPDATE row lock. Malformed JSON payloads are already
+    # rejected by FastAPI/Pydantic before reaching here, so they do not consume quota.
+    # (Idempotency replays are also rate-limited at the edge here so retry storms cannot
+    # saturate PostgreSQL connections with repeated idempotency_keys lookups.)
+    rl_identifier = _extract_rate_limit_identifier(request, payload)
+    rl_result = await app.state.rate_limiter.check(rl_identifier)
+    rate_limit_headers = {
+        "X-RateLimit-Limit": str(rl_result.limit),
+        "X-RateLimit-Remaining": str(rl_result.remaining),
+        "X-Trace-ID": trace_id,
+    }
+    if not rl_result.allowed:
+        return JSONResponse(
+            status_code=429,
+            content={
+                "detail": "Rate limit exceeded. Try again later.",
+                "retry_after_seconds": rl_result.retry_after_seconds,
+                "trace_id": trace_id,
+            },
+            headers={
+                **rate_limit_headers,
+                "Retry-After": str(rl_result.retry_after_seconds),
+            },
+        )
 
     # Aggregate duplicate SKUs in the same request cleanly
     qty_by_sku: dict[str, int] = {}
@@ -215,7 +266,7 @@ async def create_order(
                 return JSONResponse(
                     status_code=existing_idem["response_status"],
                     content=body,
-                    headers={"X-Idempotent-Replay": "true", "X-Trace-ID": trace_id},
+                    headers={**rate_limit_headers, "X-Idempotent-Replay": "true"},
                 )
             raise HTTPException(
                 status_code=409,
@@ -465,7 +516,7 @@ async def create_order(
         except Exception as exc:
             logger.warning(f"Failed to invalidate catalog cache: {exc}")
 
-    return JSONResponse(status_code=http_status, content=response_dict, headers={"X-Trace-ID": trace_id})
+    return JSONResponse(status_code=http_status, content=response_dict, headers=rate_limit_headers)
 
 
 @app.get("/orders", response_model=list[OrderResponse])

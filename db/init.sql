@@ -23,6 +23,27 @@ CREATE TABLE IF NOT EXISTS products (
 CREATE INDEX IF NOT EXISTS idx_products_category ON products(category);
 CREATE INDEX IF NOT EXISTS idx_products_sku ON products(sku);
 
+-- Full-text search generated column & GIN index (mirrors db/002_catalog_search_index.sql)
+ALTER TABLE products
+    ADD COLUMN IF NOT EXISTS search_vector tsvector
+    GENERATED ALWAYS AS (
+        setweight(to_tsvector('english', COALESCE(name, '')), 'A') ||
+        setweight(to_tsvector('simple',  COALESCE(sku, '')), 'A') ||
+        setweight(to_tsvector('english', COALESCE(category, '')), 'B') ||
+        setweight(to_tsvector('english', COALESCE(description, '')), 'C')
+    ) STORED;
+
+CREATE INDEX IF NOT EXISTS idx_products_search_vector
+    ON products USING GIN (search_vector);
+
+CREATE INDEX IF NOT EXISTS idx_products_active_price
+    ON products (price_cents ASC)
+    WHERE is_active = TRUE;
+
+CREATE INDEX IF NOT EXISTS idx_products_active_created
+    ON products (created_at DESC)
+    WHERE is_active = TRUE;
+
 -- ============================================================
 -- 2. Orders
 -- ============================================================

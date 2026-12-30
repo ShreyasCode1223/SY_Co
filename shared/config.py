@@ -33,6 +33,11 @@ class Settings(BaseSettings):
     payment_success_rate: float = 0.85
     payment_delay_ms: int = 400
 
+    # Rate Limiting (Sliding-Window Log on POST /orders)
+    rate_limit_enabled: bool = True
+    order_rate_limit_max: int = 5
+    order_rate_limit_window_sec: int = 10
+
     # CORS
     cors_origins: str = (
         "http://localhost:3000,http://localhost:3001,"
